@@ -58,8 +58,10 @@ func (rh *RoutineHandler) GetRoutineEntries(w http.ResponseWriter, r *http.Reque
 
 	// Adiciona filtros condicionais
 	if dateParam != "" {
-		query += " AND date = ?"
+		query += " AND date = "
 		args = append(args, dateParam)
+	} else {
+		query += " AND date = current_date"
 	}
 
 	if categoryParam != "" {

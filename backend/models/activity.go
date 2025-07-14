@@ -27,3 +27,8 @@ func (ak ActivityKey) String() string {
 	}
 	return ak.Category
 }
+
+type ActivityInterval struct {
+	Interval  int
+	AudioFile string
+}

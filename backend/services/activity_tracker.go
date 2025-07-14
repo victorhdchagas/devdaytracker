@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/shirou/gopsutil/process"
+	"github.com/victorhdchagas/mylife/audio"
 	"github.com/victorhdchagas/mylife/models"
 )
 
@@ -22,10 +23,12 @@ type ActivityTracker struct {
 	windowService  *WindowService
 	processService *ProcessService
 	gameDetector   *GameDetector
+
+	pluginManager *audio.PluginManager
 }
 
 // NewActivityTracker cria uma nova instância do ActivityTracker
-func NewActivityTracker(db *sql.DB) *ActivityTracker {
+func NewActivityTracker(db *sql.DB, pluginManager *audio.PluginManager) *ActivityTracker {
 	windowService := NewWindowService()
 	processService := NewProcessService()
 	gameDetector := NewGameDetector(processService, windowService)
@@ -37,6 +40,7 @@ func NewActivityTracker(db *sql.DB) *ActivityTracker {
 		windowService:  windowService,
 		processService: processService,
 		gameDetector:   gameDetector,
+		pluginManager:  pluginManager,
 	}
 }
 
@@ -141,6 +145,7 @@ func (at *ActivityTracker) UpdateActivities(processes []*process.Process) {
 	// Atualiza o processo ativo atual
 	if activeProcessFound {
 		at.currentProcessKey = activeKey
+		at.pluginManager.Execute(*at.activities[activeKey])
 	} else {
 		at.currentProcessKey = ""
 	}

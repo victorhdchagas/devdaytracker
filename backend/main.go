@@ -2,17 +2,52 @@ package main
 
 import (
 	"database/sql"
+	"encoding/json"
+	"fmt"
+	"io"
 	"log"
+	"net/http"
 	"sync"
 	"time"
 
 	_ "github.com/mattn/go-sqlite3"
 	"github.com/shirou/gopsutil/process"
+	"github.com/victorhdchagas/mylife/audio"
 	"github.com/victorhdchagas/mylife/server"
 	"github.com/victorhdchagas/mylife/services"
 )
 
+func getMotivationalPhrases() []string {
+	resp, err := http.Get("https://moraislucas.github.io/MeMotive/phrases.json")
+	if err != nil {
+		return []string{"Continue tentando, você está indo bem!"}
+	}
+	type response struct {
+		Id     int    `json:"id"`
+		Quote  string `json:"quote"`
+		Author string `json:"Author"`
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return []string{"Continue tentando, você está indo bem!"}
+	}
+	var ResponseMapped []response
+	if err := json.Unmarshal(body, &ResponseMapped); err != nil {
+		return []string{"Continue tentando, você está indo bem!"}
+	}
+	if len(ResponseMapped) == 0 {
+		return []string{"Continue tentando, você está indo bem!"}
+	}
+	var toReturn []string
+	for _, data := range ResponseMapped {
+		toReturn = append(toReturn, fmt.Sprintf("%s - %s", data.Quote, data.Author))
+	}
+	return toReturn
+}
+
 func main() {
+	var phrases []string
 	// Inicializa banco de dados
 	db, err := sql.Open("sqlite3", "activities.db")
 	if err != nil {
@@ -30,7 +65,14 @@ func main() {
 		duration INTEGER DEFAULT 0,
 		created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 		updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
-	);`
+	);
+	
+	CREATE TABLE IF NOT EXISTS config_activities (
+		id  TEXT	PRIMARY KEY UNIQUE,
+		interval INTEGER DEFAULT 0,
+		audiofile TEXT DEFAULT 'spell-burst.wav'
+	)
+	`
 
 	_, err = db.Exec(createTable)
 	if err != nil {
@@ -50,8 +92,23 @@ func main() {
 		}
 	}
 
+	phrases = getMotivationalPhrases()
+	pluginManager := audio.NewPluginManager()
+	audioPlugin := audio.SimpleAudioPlugin{RefreshTime: 2}
+	audioConfig := audio.AudioConfig{Name: "Games::", Interval: 3600, FilePath: "./assets/spell-burst.wav"}
+	notifyPlugin := audio.SimpleNotifyPlugin{RefreshTime: 2}
+	youtubeAudioPlugin := audio.SimpleAudioPlugin{RefreshTime: 2}
+	youtubeAudioConfig := audio.AudioConfig{Name: "Social Media", Interval: 1800, FilePath: "./assets/spell-burst.wav"}
+	NotifyConfig := audio.NotifyConfig{Name: "Working", Interval: 300, Phrases: phrases, Duration: 6000}
+	audioPlugin.Configure(audioConfig)
+	youtubeAudioPlugin.Configure(youtubeAudioConfig)
+	notifyPlugin.Configure(NotifyConfig)
+	pluginManager.AddPlugin(&audioPlugin)
+	pluginManager.AddPlugin(&youtubeAudioPlugin)
+	pluginManager.AddPlugin(&notifyPlugin)
+
 	// Cria o activity tracker
-	tracker := services.NewActivityTracker(db)
+	tracker := services.NewActivityTracker(db, pluginManager)
 
 	// Cria o servidor HTTP
 	httpServer := server.NewServer(db, 8080)

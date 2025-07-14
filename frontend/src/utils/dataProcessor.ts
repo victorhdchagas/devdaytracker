@@ -9,33 +9,35 @@ export const processActivityData = (
   const summaryMap = new Map<string, ActivitySummary>()
   let totalDuration = 0
 
-  entries.forEach((entry) => {
-    totalDuration += entry.duration
+  entries
+    .filter((e) => e.duration > 60)
+    .forEach((entry) => {
+      totalDuration += entry.duration
 
-    if (!summaryMap.has(entry.activity)) {
-      summaryMap.set(entry.activity, {
-        activity: entry.activity,
-        totalDuration: 0,
-        specificActivities: [],
-      })
-    }
+      if (!summaryMap.has(entry.activity)) {
+        summaryMap.set(entry.activity, {
+          activity: entry.activity,
+          totalDuration: 0,
+          specificActivities: [],
+        })
+      }
 
-    const summary = summaryMap.get(entry.activity)!
-    summary.totalDuration += entry.duration
+      const summary = summaryMap.get(entry.activity)!
+      summary.totalDuration += entry.duration
 
-    const specificActivity = summary.specificActivities.find(
-      (sa) => sa.name === entry.specificActivity,
-    )
+      const specificActivity = summary.specificActivities.find(
+        (sa) => sa.name === entry.specificActivity,
+      )
 
-    if (specificActivity) {
-      specificActivity.duration += entry.duration
-    } else {
-      summary.specificActivities.push({
-        name: entry.specificActivity || 'Unknown',
-        duration: entry.duration,
-      })
-    }
-  })
+      if (specificActivity) {
+        specificActivity.duration += entry.duration
+      } else {
+        summary.specificActivities.push({
+          name: entry.specificActivity || 'Unknown',
+          duration: entry.duration,
+        })
+      }
+    })
 
   return {
     activitySummary: Array.from(summaryMap.values()),

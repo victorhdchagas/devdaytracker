@@ -11,40 +11,46 @@ import (
 )
 
 type SimpleNotifyPlugin struct {
-	config      NotifyConfig
+	Config      *DynamicConfig
 	lastPlay    time.Time
 	RefreshTime int
 }
 
 func (p *SimpleNotifyPlugin) Execute(at models.Activity) {
-	if p.isActive(at) {
-		phrase := p.config.Phrases[rand.Intn(len(p.config.Phrases))]
-		if err := exec.Command("notify-send", "-a", fmt.Sprintf("My Life - %s (%s)", at.Category, at.SpecificActivity), "-t", fmt.Sprint(p.config.Duration), "-e", fmt.Sprintf("'%s'", phrase)).Run(); err != nil {
+
+	phrases := p.Config.Get("notify_phrases").([]string)
+	duration := p.Config.Get("notify_duration").(int)
+	if p.isActive(at.Category) {
+		phrase := phrases[rand.Intn(len(phrases))]
+		if err := exec.Command("notify-send", "-a", fmt.Sprintf("My Life - %s (%s)", at.Category, at.SpecificActivity), "-t", fmt.Sprint(duration), "-e", fmt.Sprintf("'%s'", phrase)).Run(); err != nil {
 			fmt.Printf("Something wrong at SimpleNotifyPlugin.Play\n\t %s\n", err)
 		}
 		p.lastPlay = time.Now()
 	}
 }
 
-func (p *SimpleNotifyPlugin) isActive(at models.Activity) bool {
+func (p *SimpleNotifyPlugin) isActive(category string) bool {
+	interval := p.Config.Get("notify_interval").(int)
+	duration := p.Config.Get("notify_duration").(int)
+
 	rightTarget := false
 	if strings.Contains(p.GetName(), "::") {
-		if at.Category == p.GetName()[:len(p.GetName())-2] {
+		if category == p.GetName()[:len(p.GetName())-2] {
 			rightTarget = true
 		}
-	} else if at.Category == p.GetName() {
+	} else if category == p.GetName() {
 		rightTarget = true
 	}
-	return at.Duration%p.config.Interval < p.RefreshTime && time.Since(p.lastPlay) >= time.Duration(p.config.Interval)*time.Second && rightTarget
+	return duration%interval < p.RefreshTime && time.Since(p.lastPlay) >= time.Duration(interval)*time.Second && rightTarget
 }
 
 func (s *SimpleNotifyPlugin) Configure(configs ...interface{}) {
 	if len(configs) > 0 {
-		if cfg, ok := configs[0].(NotifyConfig); ok {
-			s.config = cfg
+		if cfg, ok := configs[0].(*DynamicConfig); ok {
+			s.Config = cfg
 		}
 	}
 }
 func (p *SimpleNotifyPlugin) GetName() string {
-	return p.config.Name
+	return p.Config.Name
 }

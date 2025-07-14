@@ -99,10 +99,14 @@ func main() {
 	notifyPlugin := audio.SimpleNotifyPlugin{RefreshTime: 2}
 	youtubeAudioPlugin := audio.SimpleAudioPlugin{RefreshTime: 2}
 	youtubeAudioConfig := audio.AudioConfig{Name: "Social Media", Interval: 1800, FilePath: "./assets/spell-burst.wav"}
-	NotifyConfig := audio.NotifyConfig{Name: "Working", Interval: 300, Phrases: phrases, Duration: 6000}
+	// NotifyConfig := audio.NotifyConfig{Name: "Working", Interval: 300, Phrases: phrases, Duration: 6000}
+	config := audio.NewDynamicConfig("Working")
+	config.Set("notify_phrases", phrases)
+	config.Set("notify_interval", 30)
+	config.Set("notify_duration", 6000)
 	audioPlugin.Configure(audioConfig)
 	youtubeAudioPlugin.Configure(youtubeAudioConfig)
-	notifyPlugin.Configure(NotifyConfig)
+	notifyPlugin.Configure(config)
 	pluginManager.AddPlugin(&audioPlugin)
 	pluginManager.AddPlugin(&youtubeAudioPlugin)
 	pluginManager.AddPlugin(&notifyPlugin)

@@ -1,7 +1,7 @@
 export interface RoutineEntry {
   id: number
   activity: string
-  specific_activity: string
+  specificActivity: string
   duration: number
   date: string
   startTime: string

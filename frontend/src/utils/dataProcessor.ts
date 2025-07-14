@@ -24,14 +24,14 @@ export const processActivityData = (
     summary.totalDuration += entry.duration
 
     const specificActivity = summary.specificActivities.find(
-      (sa) => sa.name === entry.specific_activity,
+      (sa) => sa.name === entry.specificActivity,
     )
 
     if (specificActivity) {
       specificActivity.duration += entry.duration
     } else {
       summary.specificActivities.push({
-        name: entry.specific_activity || 'Unknown',
+        name: entry.specificActivity || 'Unknown',
         duration: entry.duration,
       })
     }

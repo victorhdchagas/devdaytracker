@@ -1,10 +1,12 @@
 package services
 
 import (
+	"os/exec"
+	"strconv"
 	"strings"
 )
 
-// WindowService gerencia operações relacionadas a janelas
+// WindowService gerencia operações relacionadas a janelas no Linux
 type WindowService struct{}
 
 // NewWindowService cria uma nova instância do WindowService
@@ -12,11 +14,52 @@ func NewWindowService() *WindowService {
 	return &WindowService{}
 }
 
-// GetActiveWindowInfo retorna informações da janela ativa
+// GetActiveWindowInfo retorna informações da janela ativa (implementação para Linux/X11)
 func (ws *WindowService) GetActiveWindowInfo() (title string, pid int32, err error) {
-	// Esta função deve ser implementada de acordo com o SO
-	// Aqui está um placeholder - você precisa implementar para seu SO específico
-	return getActiveWindowTitle() // Função original que você já tem
+	// Implementação usando xprop e xdotool para Linux
+	return ws.getActiveWindowTitle()
+}
+
+// getActiveWindowTitle obtém o título e PID da janela ativa (função original adaptada)
+func (ws *WindowService) getActiveWindowTitle() (string, int32, error) {
+	// Obter ID da janela ativa
+	cmd := exec.Command("xdotool", "getactivewindow")
+	output, err := cmd.Output()
+	if err != nil {
+		return "", 0, err
+	}
+
+	windowID := strings.TrimSpace(string(output))
+
+	// Obter título da janela
+	cmd = exec.Command("xdotool", "getwindowname", windowID)
+	titleOutput, err := cmd.Output()
+	if err != nil {
+		return "", 0, err
+	}
+	title := strings.TrimSpace(string(titleOutput))
+
+	// Obter PID da janela
+	cmd = exec.Command("xprop", "-id", windowID, "_NET_WM_PID")
+	pidOutput, err := cmd.Output()
+	if err != nil {
+		return title, 0, err
+	}
+
+	pidStr := strings.TrimSpace(string(pidOutput))
+	if strings.Contains(pidStr, "=") {
+		parts := strings.Split(pidStr, "=")
+		if len(parts) > 1 {
+			pidStr = strings.TrimSpace(parts[1])
+		}
+	}
+
+	pid, err := strconv.ParseInt(pidStr, 10, 32)
+	if err != nil {
+		return title, 0, err
+	}
+
+	return title, int32(pid), nil
 }
 
 // IsKnownNonGameWindow verifica se a janela é de um aplicativo conhecido que não é jogo

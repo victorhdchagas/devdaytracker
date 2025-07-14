@@ -37,6 +37,7 @@ interface RefreshOption {
 }
 
 const refreshOptions: RefreshOption[] = [
+  { value: 2, label: '2 seconds' },
   { value: 10, label: '10 seconds' },
   { value: 30, label: '30 seconds' },
   { value: 60, label: '1 minute' },

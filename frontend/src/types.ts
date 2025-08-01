@@ -19,9 +19,8 @@ export interface ActivitySummary {
 export interface Plugin {
   id: number
   name: string
-  version: string
-  enabled: boolean
-  configuration: Record<string, any>
+  config: Record<string, any>
+  type?: string
 }
 
 export interface PluginConfig {

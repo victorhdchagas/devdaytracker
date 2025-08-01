@@ -141,11 +141,12 @@ func (at *ActivityTracker) UpdateActivities(processes []*process.Process) {
 		entry.LastCheck = &now
 		at.activities[key] = entry
 	}
+	log.Printf("Updated last check for %d activities", len(at.activities))
 
 	// Atualiza o processo ativo atual
 	if activeProcessFound {
 		at.currentProcessKey = activeKey
-		at.pluginManager.Execute(*at.activities[activeKey])
+		at.pluginManager.ExecuteAll(*at.activities[activeKey])
 	} else {
 		at.currentProcessKey = ""
 	}

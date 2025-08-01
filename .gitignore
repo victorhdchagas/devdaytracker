@@ -1,0 +1,6 @@
+backend/activities.db
+backend/main
+backend/activities.db-journal
+backend/activities.db-shm
+backend/activities.db-wal
+backend/activities.db-journal

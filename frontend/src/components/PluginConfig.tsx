@@ -5,35 +5,37 @@ import {
   updatePlugin,
 } from '../services/pluginService'
 import { Plugin } from '../types'
+import PluginCard from './PluginCard'
 
 const PluginConfig: React.FC = () => {
   const [plugins, setPlugins] = useState<Plugin[]>([])
-  const [newPlugin, setNewPlugin] = useState<string>('')
   const [editingPluginId, setEditingPluginId] = useState<number | null>(null)
   const [editingPluginName, setEditingPluginName] = useState<string>('')
 
-  useEffect(() => {
-    const loadPlugins = async () => {
-      const fetchedPlugins = await fetchPlugins()
-      setPlugins(fetchedPlugins)
-    }
+  const loadPlugins = async () => {
+    const fetchedPlugins = await fetchPlugins()
+    setPlugins(fetchedPlugins)
+  }
 
+  useEffect(() => {
     loadPlugins()
   }, [])
 
   const handleAddPlugin = async () => {
-    if (newPlugin) {
-      await addPlugin({
-        name: newPlugin,
-        configuration: {},
-        enabled: true,
-        version: '1.0',
-        id: Date.now(),
-      })
-      setNewPlugin('')
-      const fetchedPlugins = await fetchPlugins()
-      setPlugins(fetchedPlugins)
-    }
+    setPlugins((prev) => [
+      ...prev,
+      { id: Date.now(), name: 'Novo', config: {} },
+    ])
+    // if (newPlugin) {
+    //   await addPlugin({
+    //     name: newPlugin,
+    //     config: {},
+    //     id: Date.now(),
+    //   })
+    //   setNewPlugin('')
+    //   const fetchedPlugins = await fetchPlugins()
+    //   setPlugins(fetchedPlugins)
+    // }
   }
 
   const handleEditPlugin = async (id: number) => {
@@ -49,19 +51,29 @@ const PluginConfig: React.FC = () => {
   }
 
   return (
-    <div>
-      <h1>Plugin Configurations</h1>
-      <div>
-        <input
-          type="text"
-          value={newPlugin}
-          onChange={(e) => setNewPlugin(e.target.value)}
-          placeholder="Add new plugin"
-        />
+    <details className="dashboard">
+      <summary>
+        Plugin Configurations{' '}
         <button onClick={handleAddPlugin}>Add Plugin</button>
-      </div>
+      </summary>
+
       <ul>
-        {plugins.map((plugin) => (
+        <div className="plugins-container">
+          {plugins.map((plugin, idx) => (
+            <PluginCard
+              key={idx}
+              plugin={plugin}
+              newplugin={plugin.name === 'Novo'}
+              onCreate={async (newPlugin) => {
+                setPlugins((prev) => [...prev, newPlugin])
+                await addPlugin(newPlugin)
+
+                await loadPlugins()
+              }}
+            />
+          ))}
+        </div>
+        {/* {plugins.map((plugin) => (
           <li key={plugin.id}>
             {editingPluginId === plugin.id ? (
               <>
@@ -88,9 +100,9 @@ const PluginConfig: React.FC = () => {
               </>
             )}
           </li>
-        ))}
+        ))} */}
       </ul>
-    </div>
+    </details>
   )
 }
 

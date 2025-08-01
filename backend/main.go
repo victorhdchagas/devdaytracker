@@ -54,7 +54,16 @@ func main() {
 		log.Fatal("Error opening database:", err)
 	}
 	defer db.Close()
-
+	if err := db.Ping(); err != nil {
+		log.Fatal(err)
+	}
+	var total int
+	err = db.QueryRow("SELECT COUNT(*) FROM routine_entries").Scan(&total)
+	if err != nil {
+		log.Printf("Error counting routine_entries: %v", err)
+	} else {
+		log.Printf("Total de itens na tabela routine_entries: %d", total)
+	}
 	// Cria tabela se não existir
 	createTable := `
 	CREATE TABLE IF NOT EXISTS routine_entries (
@@ -71,7 +80,14 @@ func main() {
 		id  TEXT	PRIMARY KEY UNIQUE,
 		interval INTEGER DEFAULT 0,
 		audiofile TEXT DEFAULT 'spell-burst.wav'
-	)
+	);
+
+	CREATE TABLE IF NOT EXISTS config_plugins (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		name TEXT NOT NULL,
+		config TEXT,
+		kind TEXT DEFAULT 'audio'
+	);
 	`
 
 	_, err = db.Exec(createTable)
@@ -93,29 +109,37 @@ func main() {
 	}
 
 	phrases = getMotivationalPhrases()
-	pluginManager := audio.NewPluginManager()
-	audioPlugin := audio.SimpleAudioPlugin{RefreshTime: 2}
-	audioConfig := audio.AudioConfig{Name: "Games::", Interval: 3600, FilePath: "./assets/spell-burst.wav"}
+	pluginManager := audio.NewPluginManager(db)
+	// gameAudioPlugin := audio.SimpleAudioPlugin{RefreshTime: 2}
+	// gamesAudioConfig := audio.NewDynamicConfig("Games::")
+	// gamesAudioConfig.Set("file_path", "./assets/spell-burst.wav")
+	// gamesAudioConfig.Set("interval", 3600)
+	// gameAudioPlugin.Configure(gamesAudioConfig)
+	// pluginManager.AddPlugin(&gameAudioPlugin)
+	// socialMediaAudioPlugin := audio.SimpleAudioPlugin{RefreshTime: 2}
+	// socialMediaAudioConfig := audio.NewDynamicConfig("Social Media")
+	// socialMediaAudioConfig.Set("file_path", "./assets/spell-burst.wav")
+	// socialMediaAudioConfig.Set("interval", 100)
+	// socialMediaAudioPlugin.Configure(socialMediaAudioConfig)
+	// pluginManager.AddPlugin(&socialMediaAudioPlugin)
+
 	notifyPlugin := audio.SimpleNotifyPlugin{RefreshTime: 2}
-	youtubeAudioPlugin := audio.SimpleAudioPlugin{RefreshTime: 2}
-	youtubeAudioConfig := audio.AudioConfig{Name: "Social Media", Interval: 1800, FilePath: "./assets/spell-burst.wav"}
-	// NotifyConfig := audio.NotifyConfig{Name: "Working", Interval: 300, Phrases: phrases, Duration: 6000}
 	config := audio.NewDynamicConfig("Working")
-	config.Set("notify_phrases", phrases)
-	config.Set("notify_interval", 30)
-	config.Set("notify_duration", 6000)
-	audioPlugin.Configure(audioConfig)
-	youtubeAudioPlugin.Configure(youtubeAudioConfig)
+	config.Set("phrases", phrases)
+	config.Set("interval", 30)
+	config.Set("duration", 6)
 	notifyPlugin.Configure(config)
-	pluginManager.AddPlugin(&audioPlugin)
-	pluginManager.AddPlugin(&youtubeAudioPlugin)
+	notifyPlugin.SetID(999) // Define um ID fixo para o plugin de notificação
 	pluginManager.AddPlugin(&notifyPlugin)
+	if err := pluginManager.LoadDatabase(); err != nil {
+		log.Fatalf("Error loading plugins from database: %v", err)
+	}
 
 	// Cria o activity tracker
 	tracker := services.NewActivityTracker(db, pluginManager)
 
 	// Cria o servidor HTTP
-	httpServer := server.NewServer(db, 8080)
+	httpServer := server.NewServer(db, 8080, pluginManager)
 
 	// Usa WaitGroup para gerenciar as goroutines
 	var wg sync.WaitGroup

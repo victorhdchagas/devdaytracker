@@ -61,7 +61,10 @@ func (rh *RoutineHandler) GetRoutineEntries(w http.ResponseWriter, r *http.Reque
 		query += " AND date = "
 		args = append(args, dateParam)
 	} else {
-		query += " AND date = current_date"
+
+		currentDate := time.Now().Format("2006-01-02")
+		query += " AND date = ?"
+		args = append(args, currentDate)
 	}
 
 	if categoryParam != "" {

@@ -2,3 +2,97 @@
   background-color: #f5f5f5;
   min-height: 100vh;
 }
+
+.plugins-container {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+}
+
+.plugin-card {
+  background-color: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  padding: 16px;
+  /* margin: 16px; */
+  transition: box-shadow 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.plugin-card input {
+  height: 40px;
+  border: none;
+  border-radius: 4px;
+  padding: 8px;
+  font-size: 20px;
+  font-weight: bold;
+  font-family: Arial, sans-serif;
+  background-color: #f9f9f9;
+  color: #333;
+  transition: border-color 0.3s ease;
+}
+.plugin-card textarea {
+  /* width: 100%; */
+  height: 100px;
+  resize: none;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  padding: 8px;
+  font-family: monospace;
+  font-size: 14px;
+  background-color: #f9f9f9;
+  color: #333;
+  transition: border-color 0.3s ease;
+}
+
+.plugin-card .plugin-actions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+.plugin-card .plugin-actions button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  color: white;
+}
+
+.btn-danger {
+  background-color: #dc3545;
+  transition: background-color 0.3s ease;
+}
+.btn-primary {
+  background-color: #007bff;
+  transition: background-color 0.3s ease;
+}
+
+.btn-primary:hover {
+  background-color: #0056b3;
+}
+.btn-danger:hover {
+  background-color: #c82333;
+}
+.plugin-card:hover {
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+.plugin-card h3 {
+  margin: 0;
+  font-size: 1.2em;
+}
+.plugin-card p {
+  margin: 0;
+  color: #666;
+}
+.plugin-card .plugin-config {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.plugin-card .plugin-config label {
+  font-weight: bold;
+}

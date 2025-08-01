@@ -1,4 +1,5 @@
 backend/activities.db
+*/activities.*
 backend/main
 backend/activities.db-journal
 backend/activities.db-shm

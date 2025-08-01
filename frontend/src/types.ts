@@ -15,3 +15,21 @@ export interface ActivitySummary {
     duration: number
   }[]
 }
+
+export interface Plugin {
+  id: number
+  name: string
+  version: string
+  enabled: boolean
+  configuration: Record<string, any>
+}
+
+export interface PluginConfig {
+  plugins: Plugin[]
+}
+
+export interface UpdatePluginConfig {
+  id: number
+  enabled: boolean
+  configuration: Record<string, any>
+}

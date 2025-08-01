@@ -62,7 +62,6 @@ const Dashboard: React.FC = () => {
   const loadData = useCallback(async () => {
     const entries = await fetchRoutineEntries()
     const { activitySummary, totalDuration } = processActivityData(entries)
-
     // Update available activities for the filter
     const activityOptions = activitySummary.map((summary) => ({
       value: summary.activity,

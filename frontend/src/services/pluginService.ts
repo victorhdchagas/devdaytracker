@@ -1,7 +1,7 @@
 import axios from 'axios'
 import { Plugin } from '../types'
 
-const API_URL = 'http://localhost:8080/api/plugins/'
+const API_URL = '/api/plugins/'
 
 export const fetchPlugins = async (): Promise<Plugin[]> => {
   try {

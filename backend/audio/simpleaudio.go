@@ -47,6 +47,9 @@ func (p *SimpleAudioPlugin) isActive(at models.Activity) bool {
 	} else if at.Category == p.GetName() {
 		rightTarget = true
 	}
+	if at.Duration == 0 || interval == 0 {
+		return false
+	}
 	return at.Duration%interval < p.RefreshTime && time.Since(p.lastPlay) >= time.Duration(interval)*time.Second && rightTarget
 }
 

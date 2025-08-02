@@ -59,12 +59,12 @@ func (at *ActivityTracker) UpdateActivities(processes []*process.Process) {
 	// Get the active window title and PID
 	activeWindowTitle, activeWindowPID, err := at.windowService.GetActiveWindowInfo()
 	if err != nil {
-		log.Println(err)
+		log.Printf("ERRO: Falha ao executar 'xdotool': %v", err)
 		return
 	}
 
 	// Debug: log da janela ativa
-	log.Printf("Active window: PID=%d, Title=%s", activeWindowPID, activeWindowTitle)
+	// log.Printf("Active window: PID=%d, Title=%s", activeWindowPID, activeWindowTitle)
 
 	// Detecta qual processo está ativo agora
 	var activeKey string
@@ -126,7 +126,7 @@ func (at *ActivityTracker) UpdateActivities(processes []*process.Process) {
 			key := at.mountKeyPair(category, specificActivity)
 
 			// Debug: log do processo do jogo
-			log.Printf("Game found: PID=%d, Name=%s", gameProc.Pid, gameName)
+			// log.Printf("Game found: PID=%d, Name=%s", gameProc.Pid, gameName)
 
 			// Atualiza ou cria entrada para o jogo
 			at.updateOrCreateEntry(key, category, specificActivity, currentDate, currentTime)
@@ -141,7 +141,7 @@ func (at *ActivityTracker) UpdateActivities(processes []*process.Process) {
 		entry.LastCheck = &now
 		at.activities[key] = entry
 	}
-	log.Printf("Updated last check for %d activities", len(at.activities))
+	// log.Printf("Updated last check for %d activities", len(at.activities))
 
 	// Atualiza o processo ativo atual
 	if activeProcessFound {
@@ -166,7 +166,7 @@ func (at *ActivityTracker) updateOrCreateEntry(key, category, specificActivity, 
 		// Atualiza entrada existente apenas o timestamp
 		entry.LastCheck = &currentTime
 		at.activities[key] = entry
-		log.Printf("Updated existing activity: %s", key)
+		// log.Printf("Updated existing activity: %s", key)
 	} else {
 		// Antes de criar, verifica se existe no banco (caso não tenha sido carregado)
 		var existingID int
@@ -204,7 +204,7 @@ func (at *ActivityTracker) updateOrCreateEntry(key, category, specificActivity, 
 				LastCheck:        &currentTime,
 			}
 
-			log.Printf("Created new activity: %s (ID: %d)", key, id)
+			// log.Printf("Created new activity: %s (ID: %d)", key, id)
 		} else if err != nil {
 			log.Printf("Error checking existing entry: %v", err)
 		} else {
@@ -218,56 +218,7 @@ func (at *ActivityTracker) updateOrCreateEntry(key, category, specificActivity, 
 				LastCheck:        &currentTime,
 			}
 
-			log.Printf("Loaded existing activity from DB: %s (ID: %d, Duration: %d)", key, existingID, existingDuration)
+			// log.Printf("Loaded existing activity from DB: %s (ID: %d, Duration: %d)", key, existingID, existingDuration)
 		}
 	}
-}
-
-func (at *ActivityTracker) loadTodayActivities() {
-	currentDate := time.Now().Format("2006-01-02")
-
-	rows, err := at.db.Query(`
-		SELECT id, category, specific_activity, date, duration, updated_at
-		FROM routine_entries 
-		WHERE date = ?
-	`, currentDate)
-
-	if err != nil {
-		log.Printf("Error loading today's activities: %v", err)
-		return
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var activity models.Activity
-		var updatedAt time.Time
-		var specificActivity sql.NullString
-
-		err := rows.Scan(
-			&activity.ID,
-			&activity.Category,
-			&specificActivity,
-			&activity.Date,
-			&activity.Duration,
-			&updatedAt,
-		)
-
-		if err != nil {
-			log.Printf("Error scanning activity: %v", err)
-			continue
-		}
-
-		// Trata campo nullable
-		if specificActivity.Valid {
-			activity.SpecificActivity = specificActivity.String
-		}
-
-		activity.LastCheck = &updatedAt
-
-		// Cria a chave e adiciona ao mapa
-		key := at.mountKeyPair(activity.Category, activity.SpecificActivity)
-		at.activities[key] = &activity
-	}
-
-	log.Printf("Loaded %d existing activities for today", len(at.activities))
 }

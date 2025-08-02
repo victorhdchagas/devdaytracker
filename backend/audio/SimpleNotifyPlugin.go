@@ -27,12 +27,30 @@ func (p *SimpleNotifyPlugin) SetID(id int) {
 func (p *SimpleNotifyPlugin) GetPluginType() string {
 	return "notifyplugin"
 }
+
 func (p *SimpleNotifyPlugin) Execute(at models.Activity) {
 
-	phrases := p.Config.Get("phrases").([]string)
+	phrases, ok := p.Config.Get("phrases").([]string)
+	if !ok {
+		phrasesInterface, ok := p.Config.Get("phrases").([]interface{})
+		if !ok {
+			fmt.Println("Error: 'phrases' is not a valid slice type")
+			return
+		}
+
+		phrases = make([]string, len(phrasesInterface))
+		for i, v := range phrasesInterface {
+			str, ok := v.(string)
+			if !ok {
+				fmt.Printf("Error: element at index %d is not a string\n", i)
+				return
+			}
+			phrases[i] = str
+		}
+	}
+
 	duration := p.getNumericData("duration")
 
-	// duration := p.Config.Get("duration").(int)
 	if p.isActive(at.Category) {
 		phrase := phrases[rand.Intn(len(phrases))]
 		if err := exec.Command("notify-send", "-a", fmt.Sprintf("My Life - %s (%s)", at.Category, at.SpecificActivity), "-t", fmt.Sprint((duration * 1000)), "-e", fmt.Sprintf("'%s'", phrase)).Run(); err != nil {
@@ -41,7 +59,6 @@ func (p *SimpleNotifyPlugin) Execute(at models.Activity) {
 		p.lastPlay = time.Now()
 	}
 }
-
 func (p *SimpleNotifyPlugin) isActive(category string) bool {
 	interval := p.getNumericData("interval")
 	duration := p.getNumericData("duration")

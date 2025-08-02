@@ -29,6 +29,41 @@ func (pm *PluginManager) AddPlugin(plugin Plugin) {
 	pm.plugins = append(pm.plugins, plugin)
 }
 
+// UpdatePlugin atualiza um plugin existente em memória e no banco de dados.
+func (pm *PluginManager) UpdatePlugin(id int, newPlugin Plugin) error {
+	pm.mu.Lock()
+
+	var foundIndex = -1
+	for i, p := range pm.plugins {
+		if p.GetID() == id {
+			foundIndex = i
+			break
+		}
+	}
+
+	if foundIndex == -1 {
+		return fmt.Errorf("plugin with ID %d not found", id)
+	}
+
+	// Configura o ID do novo plugin para garantir que a atualização funcione corretamente
+	newPlugin.SetID(id)
+
+	// Substitui o plugin antigo pelo novo na lista in-memory
+	pm.plugins[foundIndex] = newPlugin
+
+	// Salva a alteração no banco de dados. A função SaveToDatabase já
+	// sabe como fazer um UPDATE para um plugin com ID > 0.
+
+	pm.mu.Unlock()
+	if err := pm.SaveToDatabase(); err != nil {
+		return fmt.Errorf("failed to save updated plugin to database: %w", err)
+	}
+
+	// A função LoadDatabase é chamada dentro de SaveToDatabase para recarregar os dados
+	// do banco, garantindo que os dados in-memory e do banco estejam sincronizados.
+	return nil
+}
+
 func (pm *PluginManager) LoadDatabase() error {
 	pm.mu.Lock()
 	defer pm.mu.Unlock()
@@ -40,6 +75,7 @@ func (pm *PluginManager) LoadDatabase() error {
 	}
 	defer rows.Close()
 	var count int
+	pm.plugins = make([]Plugin, 0)
 	for rows.Next() {
 		count++
 		var id int
@@ -55,9 +91,9 @@ func (pm *PluginManager) LoadDatabase() error {
 		var plugin Plugin
 		switch pluginType {
 		case "audioplugin":
-			plugin = &SimpleAudioPlugin{}
+			plugin = &SimpleAudioPlugin{RefreshTime: 2}
 		case "notifyplugin":
-			plugin = &SimpleNotifyPlugin{}
+			plugin = &SimpleNotifyPlugin{RefreshTime: 2}
 		default:
 			continue
 		}
@@ -75,6 +111,33 @@ func (pm *PluginManager) LoadDatabase() error {
 		return fmt.Errorf("error iterating over plugin rows: %w", err)
 	}
 	log.Printf("Loaded %d plugins from database (%d iterations)", len(pm.plugins), count)
+	return nil
+}
+
+func (pm *PluginManager) DeletePlugin(id int) error {
+	pm.mu.Lock()
+
+	tx, err := pm.db.Begin()
+	if err != nil {
+		return fmt.Errorf("failed to begin transaction: %w", err)
+	}
+	defer tx.Rollback()
+
+	stmt, err := tx.Prepare("DELETE FROM config_plugins WHERE id = ?")
+	if err != nil {
+		return fmt.Errorf("failed to prepare delete statement: %w", err)
+	}
+	defer stmt.Close()
+
+	if _, err := stmt.Exec(id); err != nil {
+		return fmt.Errorf("failed to execute delete statement: %w", err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("failed to commit transaction: %w", err)
+	}
+	pm.mu.Unlock()
+	pm.LoadDatabase()
 	return nil
 }
 
@@ -118,6 +181,7 @@ func (pm *PluginManager) SaveToDatabase() error {
 			}
 		} else {
 			// Se o ID for diferente de 0, o plugin já existe e precisa ser atualizado
+			log.Printf("Updating plugin: %s (ID: %d)", plugin.GetName(), plugin.GetID())
 			if _, err := updateStmt.Exec(plugin.GetName(), string(configStr), plugin.GetPluginType(), plugin.GetID()); err != nil {
 				return fmt.Errorf("failed to update existing plugin: %w", err)
 			}

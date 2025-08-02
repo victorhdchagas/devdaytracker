@@ -139,7 +139,7 @@ func main() {
 	tracker := services.NewActivityTracker(db, pluginManager)
 
 	// Cria o servidor HTTP
-	httpServer := server.NewServer(db, 8080, pluginManager)
+	httpServer := server.NewServer(db, 2236, pluginManager)
 
 	// Usa WaitGroup para gerenciar as goroutines
 	var wg sync.WaitGroup

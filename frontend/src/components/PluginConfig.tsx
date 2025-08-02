@@ -3,6 +3,7 @@ import {
   fetchPlugins,
   addPlugin,
   updatePlugin,
+  deletePlugin,
 } from '../services/pluginService'
 import { Plugin } from '../types'
 import PluginCard from './PluginCard'
@@ -69,6 +70,18 @@ const PluginConfig: React.FC = () => {
                 await addPlugin(newPlugin)
 
                 await loadPlugins()
+              }}
+              onDelete={async (id) => {
+                await deletePlugin(id)
+                await loadPlugins()
+              }}
+              onUpdate={async (updatedPlugin) => {
+                await updatePlugin(updatedPlugin)
+                setPlugins((prev) =>
+                  prev.map((p) =>
+                    p.id === updatedPlugin.id ? updatedPlugin : p,
+                  ),
+                )
               }}
             />
           ))}

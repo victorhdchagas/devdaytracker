@@ -1,6 +1,8 @@
 package services
 
 import (
+	"fmt"
+	"os"
 	"os/exec"
 	"strconv"
 	"strings"
@@ -22,10 +24,42 @@ func (ws *WindowService) GetActiveWindowInfo() (title string, pid int32, err err
 
 // getActiveWindowTitle obtém o título e PID da janela ativa (função original adaptada)
 func (ws *WindowService) getActiveWindowTitle() (string, int32, error) {
-	// Obter ID da janela ativa
-	cmd := exec.Command("xdotool", "getactivewindow")
+	cmd := exec.Command("/bin/sh", "-c", `loginctl list-sessions --no-legend | grep "seat0" | grep "user" | awk '{print $1}' | head -n 1`)
 	output, err := cmd.Output()
 	if err != nil {
+		fmt.Printf("Failed to list graphical sessions: %v\n", err)
+		os.Exit(0)
+	}
+
+	sessionID := strings.TrimSpace(string(output))
+	if sessionID == "" {
+		fmt.Println("No graphical session found, exiting to allow restart")
+		os.Exit(0)
+	}
+
+	// Verificar estado da sessão
+	cmd = exec.Command("loginctl", "show-session", sessionID, "-p", "State")
+	output, err = cmd.Output()
+	if err != nil {
+		fmt.Printf("Failed to check session state: %v\n", err)
+		os.Exit(0)
+	}
+	if strings.Contains(string(output), "State=locked") {
+		fmt.Println("Session is locked, exiting to allow restart")
+		os.Exit(0)
+	}
+	if os.Getenv("DISPLAY") == "" {
+		fmt.Println("No DISPLAY environment variable set, exiting to allow restart")
+		os.Exit(0)
+	}
+
+	// Garantir variável DISPLAY
+	cmd.Env = append(os.Environ(), "DISPLAY=:0")
+	// Obter ID da janela ativa
+	cmd = exec.Command("xdotool", "getactivewindow")
+	output, err = cmd.Output()
+	if err != nil {
+		fmt.Println("No active window found, possibly session is locked. Exiting to allow restart")
 		return "", 0, err
 	}
 
@@ -35,6 +69,7 @@ func (ws *WindowService) getActiveWindowTitle() (string, int32, error) {
 	cmd = exec.Command("xdotool", "getwindowname", windowID)
 	titleOutput, err := cmd.Output()
 	if err != nil {
+		fmt.Println("Failed to get window title, possibly session is locked. Exiting to allow restart")
 		return "", 0, err
 	}
 	title := strings.TrimSpace(string(titleOutput))
@@ -43,6 +78,7 @@ func (ws *WindowService) getActiveWindowTitle() (string, int32, error) {
 	cmd = exec.Command("xprop", "-id", windowID, "_NET_WM_PID")
 	pidOutput, err := cmd.Output()
 	if err != nil {
+		fmt.Println("Failed to get window PID, possibly session is locked. Exiting to allow restart")
 		return title, 0, err
 	}
 

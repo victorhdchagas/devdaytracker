@@ -3,6 +3,7 @@ package services
 import (
 	"database/sql"
 	"log"
+	"os/exec"
 	"time"
 
 	"github.com/shirou/gopsutil/process"
@@ -59,7 +60,14 @@ func (at *ActivityTracker) UpdateActivities(processes []*process.Process) {
 	// Get the active window title and PID
 	activeWindowTitle, activeWindowPID, err := at.windowService.GetActiveWindowInfo()
 	if err != nil {
-		log.Printf("ERRO: Falha ao executar 'xdotool': %v", err)
+		cmd := exec.Command("loginctl", "list-sessions", "--no-legend")
+		output, err := cmd.Output()
+		if exitErr, ok := err.(*exec.ExitError); ok {
+			log.Printf("Failed to list sessions: %v, stderr: %s, output: %s\n", err, string(exitErr.Stderr), string(output))
+		} else {
+			log.Printf("Failed to list sessions: %v, output: %s\n", err, string(output))
+		}
+		log.Printf("[ERRO]: Falha ao executar 'xdotool': %v", err)
 		return
 	}
 

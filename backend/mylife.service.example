@@ -1,0 +1,19 @@
+[Unit]
+Description=MyLife Activity Tracker Service
+After=network.target
+#Requires=graphical-session.target
+
+
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/mylife
+ExecStartPre=/bin/sh -c 'timeout 30s /bin/sh -c "if systemctl --user is-active --quiet graphical-session.target; then until loginctl show-session $(loginctl list-sessions --no-legend | grep "seat0.*user" | awk "{print $1}" | head -n 1) -p State | grep -q "State=active"; do sleep 1; done; else exit 1; fi"'
+ExecStart=/opt/mylife/mylife-server
+Restart=always
+RestartSec=5s
+Environment="DISPLAY=:0"
+TimeoutStopSec=5
+
+[Install]
+WantedBy=default.target
